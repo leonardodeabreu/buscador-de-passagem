@@ -12,7 +12,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Abra http://localhost:3001. Sem token no `.env`, a plataforma sobe em **modo demonstração com preços fictícios**.
+Abra http://localhost:4310. Sem token no `.env`, a plataforma sobe em **modo demonstração com preços fictícios**.
 
 Para desenvolver sem Docker (Node 20+): `npm install` e `npm run dev` (interface em http://localhost:5173).
 

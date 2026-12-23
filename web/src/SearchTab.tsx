@@ -418,10 +418,28 @@ export function SearchTab({ status, onMonitorCreated }: { status: Status | null;
             </div>
           </div>
 
+          {result.meta.liveFallback && (
+            <div className="warn">
+              A fonte de preços em cache não tem nenhuma tarifa para essa janela de datas (é comum em viagens a mais de 4 ou 5 meses). O que aparece
+              abaixo é só o bilhete direto para o <b>primeiro dia de ida{lastParams?.tripType === 'roundtrip' ? ' e de volta' : ''}</b>, consultado agora
+              no Google Flights. Para ver outros dias, busque com datas fixas.
+            </div>
+          )}
           {all.length === 0 && (
             <div className="panel">
-              Nenhuma tarifa encontrada para essas datas. {!result.meta.demo && 'A fonte gratuita só tem preços de rotas pesquisadas recentemente; '}
-              tente datas flexíveis ou mais cidades de saída e de parada.
+              <b>Nenhuma tarifa encontrada para essas datas.</b>
+              <p className="muted">
+                {result.meta.demo
+                  ? 'Tente outras datas ou mais cidades de saída e de parada.'
+                  : 'A fonte gratuita só guarda preços que outras pessoas pesquisaram nas últimas 48 horas, então viagens distantes (mais de 4 ou 5 meses) costumam vir vazias.'}
+              </p>
+              {!result.meta.demo && (
+                <ul className="muted">
+                  <li>Com datas fixas (desmarque “Datas flexíveis”), a plataforma consulta o Google Flights ao vivo.</li>
+                  <li>Datas mais próximas, até uns 3 ou 4 meses à frente, têm bem mais dados.</li>
+                  {!status?.serpapi.configured && <li>Sem a chave da SerpApi não há consulta ao vivo.</li>}
+                </ul>
+              )}
             </div>
           )}
           {shown.map((it) => (

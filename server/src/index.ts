@@ -88,7 +88,7 @@ app.post('/api/search', async (req): Promise<SearchResult> => {
   const r = await searchItineraries(params, makeSource(), isDemo ? undefined : makeLive(6));
   return {
     itineraries: r.itineraries,
-    meta: { provider: providerName, demo: isDemo, routesQueried: r.routesQueried, failures: r.failures, liveLookups: r.liveLookups, tookMs: Date.now() - started },
+    meta: { provider: providerName, demo: isDemo, routesQueried: r.routesQueried, failures: r.failures, liveLookups: r.liveLookups, liveFallback: r.liveFallback, tookMs: Date.now() - started },
   };
 });
 

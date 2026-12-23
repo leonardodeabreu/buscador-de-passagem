@@ -173,6 +173,8 @@ export interface SearchResult {
     routesQueried: number;
     failures: number;
     liveLookups: number;
+    /** o cache não tinha nada para a janela; o resultado é só do primeiro dia, consultado ao vivo */
+    liveFallback: boolean;
     tookMs: number;
   };
 }

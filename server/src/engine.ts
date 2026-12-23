@@ -108,7 +108,7 @@ export async function searchItineraries(
   p: SearchParams,
   source: FareSource,
   live?: LiveResolver,
-): Promise<{ itineraries: Itinerary[]; routesQueried: number; failures: number; liveLookups: number }> {
+): Promise<{ itineraries: Itinerary[]; routesQueried: number; failures: number; liveLookups: number; liveFallback: boolean }> {
   const O = p.origin.toUpperCase();
   const D = p.destination.toUpperCase();
   if (O === D) throw new Error('Origem e destino iguais');
@@ -186,11 +186,10 @@ export async function searchItineraries(
     return job;
   };
 
-  // Sem tarifa de bilhete único na fonte e datas fixas: consulta O→D ao vivo para ter a referência
-  const fixedDates = p.departFrom === p.departTo && (!rt || p.returnFrom === p.returnTo);
-  if (trunks[0].length === 0 && !owOut[0]?.length && fixedDates) {
+  /** Bilhete O→D consultado ao vivo para um par de datas (até 3 opções; a volta só é detalhada na mais barata). */
+  const liveDirect = async (): Promise<Fare[]> => {
     const legs = (await liveLookup(O, D, p.departFrom, rt ? p.returnFrom : undefined)) ?? [];
-    trunks[0] = legs.slice(0, 3).map((l) => {
+    return legs.slice(0, 3).map((l) => {
       const f = liveToFare(l, O, D, 'Z', 'departure', p.currency);
       if (rt && l.returnDepartLocal && l.returnSegments) {
         f.returnAt = `${l.returnDepartLocal}+00:00`;
@@ -208,7 +207,11 @@ export async function searchItineraries(
       }
       return f;
     });
-  }
+  };
+
+  // Sem tarifa de bilhete único na fonte e datas fixas: consulta O→D ao vivo para ter a referência
+  const fixedDates = p.departFrom === p.departTo && (!rt || p.returnFrom === p.returnTo);
+  if (trunks[0].length === 0 && !owOut[0]?.length && fixedDates) trunks[0] = await liveDirect();
 
   const inDepart = (iso: string) => day(iso) >= p.departFrom && day(iso) <= p.departTo;
   const inReturn = (iso: string) => day(iso) >= p.returnFrom! && day(iso) <= p.returnTo!;
@@ -325,6 +328,13 @@ export async function searchItineraries(
     });
   });
 
+  // Nada no cache para a janela inteira (comum em datas distantes): consulta ao vivo o primeiro dia de ida e de volta
+  let liveFallback = false;
+  if (combos.length === 0 && live && !fixedDates) {
+    for (const trunk of await liveDirect()) combos.push({ x: O, y: D, trunk, price: trunk.price });
+    liveFallback = combos.length > 0;
+  }
+
   combos.sort((a, b) => a.price - b.price);
 
   // ---- preenche ao vivo os trechos sem preço das melhores combinações ----
@@ -362,6 +372,7 @@ export async function searchItineraries(
     routesQueried,
     failures,
     liveLookups: liveJobs.size,
+    liveFallback,
   };
 }
 

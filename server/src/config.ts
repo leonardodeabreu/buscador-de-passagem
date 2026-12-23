@@ -9,7 +9,7 @@ dotenv.config({ path: path.join(ROOT, '.env') });
 const num = (v: string | undefined, d: number) => (v && !Number.isNaN(Number(v)) ? Number(v) : d);
 
 export const config = {
-  port: num(process.env.PORT, 3001),
+  port: num(process.env.PORT, 4310),
   dataDir: process.env.DATA_DIR || path.join(ROOT, 'data'),
   webDist: path.join(ROOT, 'web', 'dist'),
   currency: (process.env.CURRENCY || 'BRL').toUpperCase(),
@@ -27,5 +27,5 @@ export const config = {
     apiKey: process.env.CALLMEBOT_APIKEY || '',
   },
   monitorIntervalHours: num(process.env.MONITOR_INTERVAL_HOURS, 6),
-  publicUrl: process.env.PUBLIC_URL || `http://localhost:${num(process.env.PORT, 3001)}`,
+  publicUrl: process.env.PUBLIC_URL || `http://localhost:${num(process.env.PORT, 4310)}`,
 };
