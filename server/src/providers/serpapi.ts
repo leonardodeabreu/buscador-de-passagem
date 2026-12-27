@@ -29,9 +29,22 @@ const LIVE_TTL_MS = 24 * 3_600_000;
 
 export const serpapiAvailable = () => Boolean(config.serpapi.key) && usageGet('serpapi') < config.serpapi.monthlyLimit;
 
+/**
+ * O Google Flights não aceita código de cidade (SAO, LON...), só de aeroporto.
+ * Sem essa tradução a consulta volta vazia.
+ */
+const CITY_AIRPORTS: Record<string, string> = {
+  SAO: 'GRU,CGH,VCP', RIO: 'GIG,SDU', BHZ: 'CNF,PLU', ORL: 'MCO', BUE: 'EZE,AEP',
+  NYC: 'JFK,EWR,LGA', YTO: 'YYZ,YTZ', CHI: 'ORD,MDW', WAS: 'IAD,DCA,BWI', YMQ: 'YUL',
+  LON: 'LHR,LGW,STN,LCY,LTN', PAR: 'CDG,ORY', ROM: 'FCO,CIA', MIL: 'MXP,LIN,BGY',
+  STO: 'ARN,BMA', MOW: 'SVO,DME,VKO', TYO: 'HND,NRT', OSA: 'KIX,ITM', SEL: 'ICN,GMP',
+  BJS: 'PEK,PKX', SHA: 'PVG,SHA', JKT: 'CGK',
+};
+const airportsOf = (code: string) => CITY_AIRPORTS[code] ?? code;
+
 /** Uma busca no Google Flights via SerpApi. Cada chamada fora do cache consome 1 busca da cota mensal. */
 async function serpSearch(q: Query, useCache: boolean): Promise<SerpData> {
-  const key = ['serpapi', config.currency, q.origin, q.destination, q.date, q.returnDate ?? '-', q.departureToken ? hash(q.departureToken) : '-'].join('|');
+  const key = ['serpapi', config.currency, airportsOf(q.origin), airportsOf(q.destination), q.date, q.returnDate ?? '-', q.departureToken ? hash(q.departureToken) : '-'].join('|');
   if (useCache) {
     const hit = cacheGet<SerpData>(key, LIVE_TTL_MS);
     if (hit) return hit;
@@ -43,8 +56,8 @@ async function serpSearch(q: Query, useCache: boolean): Promise<SerpData> {
   const url = new URL('https://serpapi.com/search.json');
   const p = url.searchParams;
   p.set('engine', 'google_flights');
-  p.set('departure_id', q.origin);
-  p.set('arrival_id', q.destination);
+  p.set('departure_id', airportsOf(q.origin));
+  p.set('arrival_id', airportsOf(q.destination));
   p.set('outbound_date', q.date);
   if (q.returnDate) p.set('return_date', q.returnDate);
   p.set('type', q.returnDate ? '1' : '2');
